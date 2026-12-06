@@ -5,8 +5,8 @@
 #define PIN_BATT 35
 #define PIN_SERVO 18
 #define PIN_BUZZER 19
-#define PIN_RELAY 23
-#define PIN_LED 25
+#define PIN_RELAY 23 //ledFan
+#define PIN_LED 25 //ledMirror
 #define BTN_FAN 27
 #define BTN_LED 26
 #define BTN_LOCK 32
@@ -31,3 +31,4 @@
 #define T_CMD_BUZZ "glamguard/cmd/buzzer"
 #define T_CMD_UNLOCK "glamguard/cmd/unlock"   // nút "MỞ HỘP" trên web
 #define T_ALERT "glamguard/alert"
+#define T_CMD_ALL "glamguard/cmd/#"

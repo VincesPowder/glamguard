@@ -21,13 +21,15 @@ void setup() {
 }
 
 void loop() {
-  static unsigned long tSensor = 0, tPub = 0;
+  static unsigned long tSensor = 0, tEnv = 0, tStat = 0;
+  static uint32_t lastSig = 0;
   unsigned long now = millis();
 
   // --- Nút (CB4, CB7, CB8) ---
-  if (readBtn(bFan) == 1) { S.fanManual = true; setFan(!S.fan); publishStatus(); }
-  if (readBtn(bLed) == 1) { setLedMode(S.ledMode + 1); publishStatus(); }
-  if (readBtn(bLock, LOCK_HOLD_MS) == 2) { setLock(!S.locked); publishStatus(); }
+  // Không gọi publishStatus() ở đây nữa: phần gửi MQTT cuối loop() tự phát hiện thay đổi
+  if (readBtn(bFan) == 1) { S.fanManual = true; setFan(!S.fan); }
+  if (readBtn(bLed) == 1) { setLedMode(S.ledMode + 1); }
+  if (readBtn(bLock, LOCK_HOLD_MS) == 2) { setLock(!S.locked); }
 
   // --- Cảm biến + quạt tự động (NC1, NC2) ---
   if (now - tSensor > 2000) {
@@ -43,5 +45,13 @@ void loop() {
   displayLoop();
   netLoop();
 
-  if (mqtt.connected() && now - tPub > 5000) { tPub = now; publishEnv(); publishStatus(); }
+  // --- Gửi MQTT tiết kiệm hạn mức ---
+  if (mqtt.connected()) {
+    if (now - tEnv > 10000) { tEnv = now; publishEnv(); }          // dữ liệu mỗi 10 giây
+    uint32_t sig = (uint32_t)S.fan | ((uint32_t)S.locked << 1) | ((uint32_t)S.antiTheft << 2)
+                 | ((uint32_t)S.alarm << 3) | ((uint32_t)S.ledMode << 4);
+    if (sig != lastSig || now - tStat > 60000) {                   // trạng thái: khi đổi, hoặc mỗi 60 giây
+      lastSig = sig; tStat = now; publishStatus();
+    }
+  }
 }
