@@ -33,7 +33,8 @@ void setup() {
 }
 
 void loop() {
-  static unsigned long tSensor = 0, tPub = 0;
+  static unsigned long tSensor = 0, tEnv = 0, tStat = 0;
+  static uint32_t lastSig = 0;
   unsigned long now = millis();
 
   // --- Nút bấm (CB4, CB7, CB8) ---
@@ -83,13 +84,13 @@ void loop() {
   displayLoop();
   netLoop();
 
-  // --- Gửi MQTT (W2-W4) ---
+  // --- Gửi MQTT tiết kiệm hạn mức ---
   if (mqtt.connected()) {
-    if (S.statusDirty && publishStatus()) S.statusDirty = false;   // gửi NGAY khi trạng thái đổi
-    if (now - tPub >= STATUS_PUB_MS) {                             // và định kỳ
-      tPub = now;
-      publishEnv();
-      publishStatus();
+    if (now - tEnv > 10000) { tEnv = now; publishEnv(); }          // dữ liệu mỗi 10 giây
+    uint32_t sig = (uint32_t)S.fan | ((uint32_t)S.locked << 1) | ((uint32_t)S.antiTheft << 2)
+                 | ((uint32_t)S.alarm << 3) | ((uint32_t)S.ledMode << 4);
+    if (sig != lastSig || now - tStat > 60000) {                   // trạng thái: khi đổi, hoặc mỗi 60 giây
+      lastSig = sig; tStat = now; publishStatus();
     }
   }
 }

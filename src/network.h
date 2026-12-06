@@ -12,8 +12,16 @@
 #include "actuators.h"
 #include "display.h"
 
-WiFiClient wifi;
-PubSubClient mqtt(wifi);
+#if MQTT_PORT == 8883
+  #include <WiFiClientSecure.h>
+  #include "ca_cert.h"
+  WiFiClientSecure netClient;
+#else
+  WiFiClient netClient;
+#endif
+PubSubClient mqtt(netClient);
+
+void publishStatus();   // khai báo trước vì onMsg dùng
 
 // Nhận lệnh từ web (qua Node-RED -> MQTT)
 void onMsg(char* topic, byte* p, unsigned int len) {
@@ -60,21 +68,34 @@ void netBegin() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+#if MQTT_PORT == 8883
+  configTime(0, 0, "pool.ntp.org", "time.google.com");  // TLS cần giờ đúng
+  netClient.setCACert(ROOT_CA);
+  // netClient.setInsecure();   // chỉ bật tạm để dò lỗi, không để lại trong bản nộp
+#endif
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMsg);
+  mqtt.setBufferSize(512);
+  mqtt.setKeepAlive(60);
 }
 
 void netLoop() {
-  if (WiFi.status() != WL_CONNECTED) return;          // không có Wi-Fi: hộp vẫn chạy offline bình thường
+  if (WiFi.status() != WL_CONNECTED) return;          // không chặn: hộp vẫn chạy offline
+#if MQTT_PORT == 8883
+  if (time(nullptr) < 1700000000) return;             // chờ đồng bộ giờ NTP
+#endif
   if (!mqtt.connected()) {
     static unsigned long last = 0;
-    if (millis() - last < 5000) return;               // thử kết nối lại mỗi 5 s
+    if (last && millis() - last < 5000) return;
     last = millis();
     String id = "glamguard-" + String((uint32_t)ESP.getEfuseMac(), HEX);
-    if (mqtt.connect(id.c_str())) {
-      mqtt.subscribe("glamguard/cmd/#");
-      S.statusDirty = true;                           // vừa kết nối: gửi lại trạng thái ngay
+    Serial.printf("[MQTT] connecting %s:%d\n", MQTT_HOST, MQTT_PORT);
+    if (mqtt.connect(id.c_str(), MQTT_USER, MQTT_PASS)) {
+      mqtt.subscribe(T_CMD_ALL);
       Serial.println("[MQTT] connected");
+      publishStatus();
+    } else {
+      Serial.printf("[MQTT] failed, state=%d\n", mqtt.state());
     }
     return;
   }
@@ -88,15 +109,14 @@ void publishEnv() {
   char buf[160]; serializeJson(d, buf);
   mqtt.publish(T_ENV, buf);
 }
-
-// W4: trạng thái thiết bị. Trả về true nếu gửi thành công.
-bool publishStatus() {
+void publishStatus() {
+  if (!mqtt.connected()) return;
   JsonDocument d;
   d["fan"] = S.fan; d["locked"] = S.locked; d["antitheft"] = S.antiTheft;
   d["led"] = S.ledMode; d["alarm"] = S.alarm;
   char buf[160]; serializeJson(d, buf);
-  return mqtt.publish(T_STATUS, buf, true);           // retained: web mở lên là thấy ngay
+  mqtt.publish(T_STATUS, buf, true);                  // retained
 }
-
-// NC3/NC4: báo động mở trái phép
-void publishAlert(const char* type) { mqtt.publish(T_ALERT, type); }
+void publishAlert(const char* type) {
+  if (mqtt.connected()) mqtt.publish(T_ALERT, type);
+}

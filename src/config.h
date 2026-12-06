@@ -85,3 +85,4 @@
 #define T_CMD_BUZZ   "glamguard/cmd/buzzer"
 #define T_CMD_UNLOCK "glamguard/cmd/unlock"   // nút "Mở HỘP" trên web
 #define T_ALERT      "glamguard/alert"
+#define T_CMD_ALL "glamguard/cmd/#"
