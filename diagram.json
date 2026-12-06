@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "author": "Nhom05",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -150, "left": 150, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-dht22", "id": "dht", "top": -130, "left": -120, "attrs": {} },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 100, "left": -200, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "batt", "top": 200, "left": -150, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo", "top": 150, "left": 200, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "buz", "top": 250, "left": 150, "attrs": {} },
+    { "type": "wokwi-relay-module", "id": "relay", "top": 300, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledFan", "top": 330, "left": 150, "attrs": { "color": "blue" } },
+    { "type": "wokwi-led", "id": "ledMirror", "top": 330, "left": 220, "attrs": { "color": "white" } },
+    { "type": "wokwi-pushbutton", "id": "bFan", "top": 400, "left": -150, "attrs": { "color": "green" } },
+    { "type": "wokwi-pushbutton", "id": "bLed", "top": 400, "left": -80, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-pushbutton", "id": "bLock", "top": 400, "left": -10, "attrs": { "color": "red" } },
+    { "type": "wokwi-slide-switch", "id": "lid", "top": 400, "left": 80, "attrs": {} }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+
+    ["esp:21", "lcd:SDA", "green", []],
+    ["esp:22", "lcd:SCL", "green", []],
+    ["esp:3V3", "lcd:VCC", "red", []],
+    ["esp:GND.1", "lcd:GND", "black", []],
+
+    ["esp:4", "dht:SDA", "green", []],
+    ["esp:3V3", "dht:VCC", "red", []],
+    ["esp:GND.1", "dht:GND", "black", []],
+
+    ["esp:34", "ldr:AO", "green", []],
+    ["esp:3V3", "ldr:VCC", "red", []],
+    ["esp:GND.1", "ldr:GND", "black", []],
+
+    ["esp:35", "batt:SIG", "green", []],
+    ["esp:3V3", "batt:VCC", "red", []],
+    ["esp:GND.1", "batt:GND", "black", []],
+
+    ["esp:18", "servo:PWM", "orange", []],
+    ["esp:5V", "servo:V+", "red", []],
+    ["esp:GND.1", "servo:GND", "black", []],
+
+    ["esp:19", "buz:2", "green", []],
+    ["esp:GND.1", "buz:1", "black", []],
+
+    ["esp:23", "relay:IN", "green", []],
+    ["esp:5V", "relay:VCC", "red", []],
+    ["esp:GND.1", "relay:GND", "black", []],
+    ["relay:COM", "esp:5V", "red", []],
+    ["relay:NO", "ledFan:A", "red", []],
+    ["ledFan:C", "esp:GND.1", "black", []],
+
+    ["esp:25", "ledMirror:A", "green", []],
+    ["ledMirror:C", "esp:GND.1", "black", []],
+
+    ["esp:27", "bFan:1.l", "green", []],
+    ["bFan:2.l", "esp:GND.1", "black", []],
+    ["esp:26", "bLed:1.l", "green", []],
+    ["bLed:2.l", "esp:GND.1", "black", []],
+    ["esp:32", "bLock:1.l", "green", []],
+    ["bLock:2.l", "esp:GND.1", "black", []],
+    ["esp:33", "lid:2", "green", []],
+    ["lid:1", "esp:GND.1", "black", []]
+  ],
+  "dependencies": {}
+}
