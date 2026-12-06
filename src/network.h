@@ -63,7 +63,7 @@ void netBegin() {
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   wifi.setTimeout(2000);                  // core 3.x: đơn vị mili giây
 #else
-  wifi.setTimeout(2);                     // core 2.x: đơn vị giây
+  netClient.setTimeout(2);                   // core 2.x: đơn vị giây
 #endif
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
