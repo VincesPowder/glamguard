@@ -16,7 +16,7 @@
     { "type": "wokwi-pushbutton", "id": "bFan", "top": 400, "left": -150, "attrs": { "color": "green" } },
     { "type": "wokwi-pushbutton", "id": "bLed", "top": 400, "left": -80, "attrs": { "color": "yellow" } },
     { "type": "wokwi-pushbutton", "id": "bLock", "top": 400, "left": -10, "attrs": { "color": "red" } },
-    { "type": "wokwi-slide-switch", "id": "lid", "top": 400, "left": 80, "attrs": {} }
+    { "type": "wokwi-pushbutton", "id": "bAnti", "top": 400, "left": 80, "attrs": { "color": "blue" } }
   ],
   "connections": [
     ["esp:TX", "$serialMonitor:RX", "", []],
@@ -62,8 +62,8 @@
     ["bLed:2.l", "esp:GND.1", "black", []],
     ["esp:32", "bLock:1.l", "green", []],
     ["bLock:2.l", "esp:GND.1", "black", []],
-    ["esp:33", "lid:2", "green", []],
-    ["lid:1", "esp:GND.1", "black", []]
+    ["esp:14", "bAnti:1.l", "green", []],
+    ["bAnti:2.l", "esp:GND.1", "black", []]
   ],
   "dependencies": {}
 }
