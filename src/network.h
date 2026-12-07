@@ -1,12 +1,11 @@
-#pragma once
-// =====================================================================
-//  network.h – Wi-Fi + MQTT (NC1, W2-W7): gửi số liệu/trạng thái, nhận lệnh
-//  Cấu trúc JSON và tên topic GIỮ NGUYÊN để không ảnh hưởng Node-RED/website.
-// =====================================================================
+#ifndef NETWORK_H
+#define NETWORK_H
+
+// Wi-Fi và MQTT
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include "secrets.h"          // WIFI_SSID, WIFI_PASS, MQTT_HOST, MQTT_PORT (xem secrets.example.h)
+#include "secrets.h"
 #include "config.h"
 #include "state.h"
 #include "actuators.h"
@@ -21,68 +20,69 @@
 #endif
 PubSubClient mqtt(netClient);
 
-void publishStatus();   // khai báo trước vì onMsg dùng
+void publishStatus();
 
-// Nhận lệnh từ web (qua Node-RED -> MQTT)
+// Nhận lệnh MQTT từ web
 void onMsg(char* topic, byte* p, unsigned int len) {
   String msg;
   msg.reserve(len);
   for (unsigned int i = 0; i < len; i++) msg += (char)p[i];
   msg.trim();
-  msg.toUpperCase();                      // chấp nhận "on", "ON", " On "...
+  msg.toUpperCase();
   String t = topic;
 
-  if (t == T_CMD_FAN) {                   // W5: bật/tắt quạt từ xa (thủ công ghi đè tự động)
+  if (t == T_CMD_FAN) {
     fanManualSet(msg == "ON");
 #if LCD_FEEDBACK_REMOTE_FAN
     displayFanFeedback();
 #endif
   }
-  else if (t == T_CMD_ANTI) {             // W6: bật/tắt chế độ chống trộm
-    bool wantOn = (msg == "ON");          // web được phép cả bật lẫn tắt
+  else if (t == T_CMD_ANTI) {
+    bool wantOn = (msg == "ON");
 #if ANTITHEFT_BTN_REQUIRES_LOCK
-    if (wantOn && !S.locked) {            // chỉ bật được khi hộp đã khóa
+    if (wantOn && !S.locked) {
       Serial.println("[ANTI] Tu choi lenh web: hop chua khoa");
-      S.statusDirty = true;               // gửi lại trạng thái thật để web cập nhật đúng
+      S.statusDirty = true;
     } else
 #endif
     setAntiTheft(wantOn);
   }
-  else if (t == T_CMD_BUZZ) {             // W7: dừng còi
+  else if (t == T_CMD_BUZZ) {
     if (S.alarm) alarmOff();
   }
-  else if (t == T_CMD_UNLOCK) {           // nút "Mở HỘP" trên web (không thuộc W1-W8, giữ nguyên code cũ)
-    if (S.antiTheft) setAntiTheft(false); // mở khóa từ xa thì tự tắt chống trộm, tránh trạng thái "bật nhưng đã mở"
+  else if (t == T_CMD_UNLOCK) {
+    if (S.antiTheft) setAntiTheft(false);
     setLock(false);
   }
 }
 
+// Khởi tạo Wi-Fi và MQTT
 void netBegin() {
   mqtt.setBufferSize(512);
-  mqtt.setSocketTimeout(2);               // giây – tránh treo vòng lặp khi broker không phản hồi
+  mqtt.setSocketTimeout(2);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
-  wifi.setTimeout(2000);                  // core 3.x: đơn vị mili giây
+  netClient.setTimeout(2000);
 #else
-  netClient.setTimeout(2);                   // core 2.x: đơn vị giây
+  netClient.setTimeout(2);
 #endif
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
 #if MQTT_PORT == 8883
-  configTime(0, 0, "pool.ntp.org", "time.google.com");  // TLS cần giờ đúng
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
   netClient.setCACert(ROOT_CA);
-  // netClient.setInsecure();   // chỉ bật tạm để dò lỗi, không để lại trong bản nộp
+  // netClient.setInsecure(); // Chỉ dùng khi kiểm tra lỗi TLS
 #endif
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMsg);
-  mqtt.setBufferSize(512);
   mqtt.setKeepAlive(60);
 }
 
+// Duy trì kết nối Wi-Fi và MQTT
 void netLoop() {
-  if (WiFi.status() != WL_CONNECTED) return;          // không chặn: hộp vẫn chạy offline
+  if (WiFi.status() != WL_CONNECTED) return;
 #if MQTT_PORT == 8883
-  if (time(nullptr) < 1700000000) return;             // chờ đồng bộ giờ NTP
+  if (time(nullptr) < 1700000000) return;
 #endif
   if (!mqtt.connected()) {
     static unsigned long last = 0;
@@ -94,6 +94,7 @@ void netLoop() {
       mqtt.subscribe(T_CMD_ALL);
       Serial.println("[MQTT] connected");
       publishStatus();
+      S.statusDirty = false;
     } else {
       Serial.printf("[MQTT] failed, state=%d\n", mqtt.state());
     }
@@ -102,21 +103,27 @@ void netLoop() {
   mqtt.loop();
 }
 
-// NC1/W3/W2: số liệu môi trường + pin
+// Gửi dữ liệu cảm biến và pin
 void publishEnv() {
   JsonDocument d;
   d["temp"] = S.temp; d["hum"] = S.hum; d["light"] = S.light; d["batt"] = S.battPct;
   char buf[160]; serializeJson(d, buf);
   mqtt.publish(T_ENV, buf);
 }
+
+// Gửi trạng thái thiết bị
 void publishStatus() {
   if (!mqtt.connected()) return;
   JsonDocument d;
   d["fan"] = S.fan; d["locked"] = S.locked; d["antitheft"] = S.antiTheft;
   d["led"] = S.ledMode; d["alarm"] = S.alarm;
   char buf[160]; serializeJson(d, buf);
-  mqtt.publish(T_STATUS, buf, true);                  // retained
+  mqtt.publish(T_STATUS, buf, true);
 }
+
+// Gửi cảnh báo MQTT
 void publishAlert(const char* type) {
   if (mqtt.connected()) mqtt.publish(T_ALERT, type);
 }
+
+#endif // NETWORK_H

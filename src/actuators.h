@@ -1,25 +1,34 @@
-#pragma once
-// =====================================================================
-//  actuators.h – Điều khiển quạt, LED, khóa servo, còi (CB4, CB7, CB8, NC2, NC4)
-//  Mọi thay đổi trạng thái đều bật cờ S.statusDirty để main gửi lên MQTT (W4).
-// =====================================================================
+//  actuators.h - Điều khiển quạt, LED, khóa  
+
+#ifndef ACTUATORS_H
+#define ACTUATORS_H
+
 #include <Arduino.h>
 #include <ESP32Servo.h>
 #include "config.h"
 #include "state.h"
 
+// Cấu hình thiết bị
 Servo lockServo;
-#define LED_CH 8   // kênh LEDC riêng, tránh trùng kênh với ESP32Servo (dùng kênh 0)
+#define LED_CH 8
 
+
+// Khởi tạo và cấu hình relay, buzzer, servo
 void actuatorsBegin() {
-  pinMode(PIN_RELAY, OUTPUT);  digitalWrite(PIN_RELAY, RELAY_OFF);   // quạt tắt khi khởi động
-  pinMode(PIN_BUZZER, OUTPUT); digitalWrite(PIN_BUZZER, LOW);
+  // Khởi tạo relay, tắt quạt khi khởi động
+  pinMode(PIN_RELAY, OUTPUT);
+  digitalWrite(PIN_RELAY, RELAY_OFF);
+  // Khởi tạo buzzer, tắt còi khi khởi động
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
 
+  // Khởi tạo servo, đưa về vị trí mở khóa
   ESP32PWM::allocateTimer(0);
   lockServo.setPeriodHertz(50);
   lockServo.attach(PIN_SERVO, 500, 2400);
   lockServo.write(SERVO_OPEN);
 
+  // Cấu hình PWM cho LED
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   ledcAttach(PIN_LED, 5000, 8);
 #else
@@ -28,7 +37,8 @@ void actuatorsBegin() {
 #endif
 }
 
-inline void ledWrite(uint8_t duty) {
+// Điều khiển độ sáng LED bằng PWM
+void ledWrite(uint8_t duty) {
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   ledcWrite(PIN_LED, duty);
 #else
@@ -36,11 +46,7 @@ inline void ledWrite(uint8_t duty) {
 #endif
 }
 
-// ---------------------------------------------------------------------
-//  QUẠT (CB4 thủ công + NC2 tự động)
-// ---------------------------------------------------------------------
-
-// Bật/tắt relay quạt (dùng chung cho cả thủ công lẫn tự động).
+// Bật/tắt relay quạt
 void setFan(bool on) {
   S.fan = on;
   digitalWrite(PIN_RELAY, on ? RELAY_ON : RELAY_OFF);
@@ -48,40 +54,43 @@ void setFan(bool on) {
   Serial.printf("[FAN] %s\n", on ? "ON" : "OFF");
 }
 
-// Điều khiển THỦ CÔNG (nút quạt hoặc lệnh web): ghi đè tự động trong FAN_MANUAL_OVERRIDE_MS.
+// Điều khiển quạt thủ công
 void fanManualSet(bool on) {
   S.fanManual = true;
   S.fanManualAt = millis();
   setFan(on);
 }
 
-// NC2: chế độ tự động theo nhiệt độ (có hysteresis TEMP_OFF..TEMP_ON).
-// Không làm gì khi đang trong thời gian thủ công ghi đè.
+// Tự động điều khiển quạt
 void fanAutoUpdate() {
-  if (S.fanManual) return;
+  if (S.fanManual) 
+    return;
   bool tooHot = S.temp >= TEMP_ON;
   bool cool   = S.temp <= TEMP_OFF;
 #if FAN_AUTO_USE_HUMIDITY
   tooHot = tooHot || (S.hum >= HUM_MAX);
   cool   = cool && (S.hum < HUM_MAX - 5);
 #endif
-  if (tooHot) { if (!S.fan) setFan(true); }
-  else if (cool) { if (S.fan) setFan(false); }
-  // Nằm giữa hai ngưỡng: giữ nguyên trạng thái hiện tại.
+  if (tooHot) { 
+    if (!S.fan) 
+      setFan(true); 
+  } else if (cool) { 
+    if (S.fan) 
+      setFan(false); 
+  }
 }
 
-// Gọi mỗi vòng lặp: hết thời gian ghi đè thì trả quyền lại cho chế độ tự động.
+// Hết ghi đè thủ công, chuyển quạt về tự động.
 void fanOverrideLoop() {
   if (S.fanManual && (millis() - S.fanManualAt >= FAN_MANUAL_OVERRIDE_MS)) {
     S.fanManual = false;
     Serial.println("[FAN] Het thoi gian thu cong -> chuyen sang tu dong");
-    fanAutoUpdate();   // áp dụng ngay theo số liệu mới nhất
+    fanAutoUpdate();
   }
 }
 
-// ---------------------------------------------------------------------
-//  LED GƯƠNG (CB7): 0 tắt -> 1 Low -> 2 Medium -> 3 High -> 0 ...
-// ---------------------------------------------------------------------
+// Cài đặt 4 chế độ sáng LED
+// 0:tắt, 1:Low, 2:Medium, 3:High
 void setLedMode(uint8_t m) {
   S.ledMode = m % 4;
   const uint8_t duty[4] = {0, 40, 130, 255};
@@ -90,9 +99,7 @@ void setLedMode(uint8_t m) {
   Serial.printf("[LED] mode %d\n", S.ledMode);
 }
 
-// ---------------------------------------------------------------------
-//  KHÓA SERVO (CB8)
-// ---------------------------------------------------------------------
+// Điều khiển trạng thái khóa cửa
 void setLock(bool lock) {
   S.locked = lock;
   lockServo.write(lock ? SERVO_LOCKED : SERVO_OPEN);
@@ -100,23 +107,26 @@ void setLock(bool lock) {
   Serial.printf("[LOCK] %s\n", lock ? "LOCKED" : "OPEN");
 }
 
-// Bật/tắt chế độ chống trộm (NC3). Nút trên hộp chỉ gọi với true; web có thể gọi cả true/false.
+// Bật/tắt chế độ chống trộm
+// Nút trên hộp chỉ bật, web cả bật/tăt
 void setAntiTheft(bool on) {
   S.antiTheft = on;
   S.statusDirty = true;
   Serial.printf("[ANTI] %s\n", on ? "ON" : "OFF");
 }
 
-// ---------------------------------------------------------------------
-//  CÒI BÁO ĐỘNG (NC4) – còi chủ động (active buzzer): HIGH = kêu
-// ---------------------------------------------------------------------
+// Bật còi báo động
 void alarmOn() {
   S.alarm = true; S.alarmStart = millis(); S.statusDirty = true;
   digitalWrite(PIN_BUZZER, HIGH);
   Serial.println("[ALARM] ON");
 }
+
+// Tắt còi báo động.
 void alarmOff() {
   S.alarm = false; S.statusDirty = true;
   digitalWrite(PIN_BUZZER, LOW);
   Serial.println("[ALARM] OFF");
 }
+
+#endif // ACTUATORS_H
