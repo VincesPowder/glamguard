@@ -1,19 +1,21 @@
-//  actuators.h - Điều khiển quạt, LED, khóa  
+//  actuators.h - Điều khiển quạt, LED, khóa
 
 #ifndef ACTUATORS_H
 #define ACTUATORS_H
 
 #include <Arduino.h>
 #include <ESP32Servo.h>
+#include <Adafruit_NeoPixel.h>
 #include "config.h"
 #include "state.h"
 
 // Cấu hình thiết bị
 Servo lockServo;
-#define LED_CH 8
+#define LED_COUNT 30   // đếm lại số LED thật trên dải
+Adafruit_NeoPixel strip(LED_COUNT, PIN_LED, NEO_GRB + NEO_KHZ800);
 
 
-// Khởi tạo và cấu hình relay, buzzer, servo
+// Khởi tạo và cấu hình relay, buzzer, servo, dải LED
 void actuatorsBegin() {
   // Khởi tạo relay, tắt quạt khi khởi động
   pinMode(PIN_RELAY, OUTPUT);
@@ -28,22 +30,9 @@ void actuatorsBegin() {
   lockServo.attach(PIN_SERVO, 500, 2400);
   lockServo.write(SERVO_OPEN);
 
-  // Cấu hình PWM cho LED
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcAttach(PIN_LED, 5000, 8);
-#else
-  ledcSetup(LED_CH, 5000, 8);
-  ledcAttachPin(PIN_LED, LED_CH);
-#endif
-}
-
-// Điều khiển độ sáng LED bằng PWM
-void ledWrite(uint8_t duty) {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcWrite(PIN_LED, duty);
-#else
-  ledcWrite(LED_CH, duty);
-#endif
+  // Khởi tạo dải LED, tắt khi khởi động
+  strip.begin();
+  strip.show();
 }
 
 // Bật/tắt relay quạt
@@ -63,7 +52,7 @@ void fanManualSet(bool on) {
 
 // Tự động điều khiển quạt
 void fanAutoUpdate() {
-  if (S.fanManual) 
+  if (S.fanManual)
     return;
   bool tooHot = S.temp >= TEMP_ON;
   bool cool   = S.temp <= TEMP_OFF;
@@ -71,12 +60,12 @@ void fanAutoUpdate() {
   tooHot = tooHot || (S.hum >= HUM_MAX);
   cool   = cool && (S.hum < HUM_MAX - 5);
 #endif
-  if (tooHot) { 
-    if (!S.fan) 
-      setFan(true); 
-  } else if (cool) { 
-    if (S.fan) 
-      setFan(false); 
+  if (tooHot) {
+    if (!S.fan)
+      setFan(true);
+  } else if (cool) {
+    if (S.fan)
+      setFan(false);
   }
 }
 
@@ -93,8 +82,10 @@ void fanOverrideLoop() {
 // 0:tắt, 1:Low, 2:Medium, 3:High
 void setLedMode(uint8_t m) {
   S.ledMode = m % 4;
-  const uint8_t duty[4] = {0, 40, 130, 255};
-  ledWrite(duty[S.ledMode]);
+  const uint8_t level[4] = {0, 40, 100, 180};
+  uint8_t v = level[S.ledMode];
+  strip.fill(strip.Color(v, v * 85 / 100, v * 65 / 100));  // trắng ấm
+  strip.show();
   S.statusDirty = true;
   Serial.printf("[LED] mode %d\n", S.ledMode);
 }
@@ -108,7 +99,7 @@ void setLock(bool lock) {
 }
 
 // Bật/tắt chế độ chống trộm
-// Nút trên hộp chỉ bật, web cả bật/tăt
+// Nút trên hộp chỉ bật, web cả bật/tắt
 void setAntiTheft(bool on) {
   S.antiTheft = on;
   S.statusDirty = true;
