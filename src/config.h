@@ -58,7 +58,7 @@
 #define LDR_HIGH_MEANS_DARK 1 // ADC cao khi tối
 
 // Thời gian vòng lặp
-#define SENSOR_MS  2000UL // Chu kỳ đọc cảm biến
+#define SENSOR_MS  5000UL // Chu kỳ đọc cảm biến
 #define STATUS_PUB_MS 5000UL // Chu kỳ gửi dữ liệu MQTT
 #define TAMPER_DEBOUNCE_MS 50UL // Thời gian chống dội nút chống trộm
 
