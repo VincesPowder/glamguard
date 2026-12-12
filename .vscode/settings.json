@@ -1,4 +1,5 @@
 {
   "wokwi.firmwarePath": ".pio/build/esp32/firmware.bin",
-  "wokwi.elfPath": ".pio/build/esp32/firmware.elf"
+  "wokwi.elfPath": ".pio/build/esp32/firmware.elf",
+  "C_Cpp.default.configurationProvider": "platformio.platformio-ide"
 }

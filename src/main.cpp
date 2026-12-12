@@ -93,7 +93,7 @@ void loop() {
 
   // Gửi dữ liệu MQTT
   if (mqtt.connected()) {
-    if (now - tEnv > 10000) {
+    if (now - tEnv > STATUS_PUB_MS) {
       tEnv = now;
       publishEnv();
     }
