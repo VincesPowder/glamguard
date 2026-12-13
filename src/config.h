@@ -48,8 +48,8 @@
 #define FAN_MANUAL_OVERRIDE_MS 60000UL // Thời gian ghi đè thủ công
 
 // Cấu hình pin
-#define BATT_R1 100000.0f // Điện trở R1
-#define BATT_R2  47000.0f  // Điện trở R2
+#define BATT_R1 200000.0f // Điện trở R1
+#define BATT_R2 100000.0f  // Điện trở R2
 #define BATT_V_EMPTY  6.0f // Điện áp pin khi hết
 #define BATT_V_FULL 8.4f // Điện áp pin khi đầy
 #define BATT_LOW_CLEAR_PCT 25 // Ngưỡng thoát cảnh báo pin yếu
