@@ -25,6 +25,8 @@ struct State {
 
   // Chế độ LED
   uint8_t ledMode = 0; // 0 tắt, 1 Low, 2 Medium, 3 High
+  // Màu gốc của LED
+  uint8_t ledR = 255, ledG = 217, ledB = 166;
 
   // Cờ cập nhật MQTT
   bool statusDirty = true;

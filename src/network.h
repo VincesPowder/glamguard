@@ -66,6 +66,14 @@ void onMsg(char* topic, byte* p, unsigned int len) {
       Serial.printf("[LED] Bo qua gia tri khong hop le: %s\n", msg.c_str());
     }
   }
+  else if (t == T_CMD_COLOR) {
+    uint8_t r, g, b;
+    if (parseHex6(msg.c_str(), r, g, b)) {
+      setLedColor(r, g, b);
+    } else {
+      Serial.printf("[LED] Bo qua mau khong hop le: %s\n", msg.c_str());
+    }
+  }
   else if (t == T_CMD_LOCK) {
     if (msg == "1") {
       if (!S.locked) {
@@ -142,7 +150,10 @@ void publishStatus() {
   JsonDocument d;
   d["fan"] = S.fan; d["locked"] = S.locked; d["antitheft"] = S.antiTheft;
   d["led"] = S.ledMode; d["alarm"] = S.alarm;
-  char buf[160]; serializeJson(d, buf);
+  char hex[7];
+  snprintf(hex, sizeof hex, "%02x%02x%02x", S.ledR, S.ledG, S.ledB);
+  d["color"] = hex;
+  char buf[200]; serializeJson(d, buf);
   mqtt.publish(T_STATUS, buf, true);
 }
 

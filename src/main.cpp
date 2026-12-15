@@ -85,6 +85,7 @@ void loop() {
     fanAutoUpdate();
   }
   fanOverrideLoop();
+  persistLoop();
 
   // Xử lý chống trộm, LCD và mạng
   securityLoop(publishAlert);
