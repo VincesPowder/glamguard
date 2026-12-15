@@ -17,8 +17,8 @@
 #define BTN_ANTI 14 // Nút bật chống trộm
 
 // Mức logic relay 
-#define RELAY_ON LOW // Bật
-#define RELAY_OFF HIGH // Tắt
+#define RELAY_ON HIGH // Bật
+#define RELAY_OFF LOW // Tắt
 
 // Cấu hình LCD 
 #define LCD_ADDR 0x27 // Địa chỉ LCD I2C
@@ -53,6 +53,12 @@
 #define BATT_V_EMPTY  6.0f // Điện áp pin khi hết
 #define BATT_V_FULL 8.4f // Điện áp pin khi đầy
 #define BATT_LOW_CLEAR_PCT 25 // Ngưỡng thoát cảnh báo pin yếu
+
+// Cấu hình led
+#define T_CMD_LED  "glamguard/cmd/led"   // 0:tắt, 1:low, 2:medium, 3:high
+
+// Cấu hình khóa hộp
+#define T_CMD_LOCK "glamguard/cmd/lock"  // payload 0:mở, 1:khóa
 
 // Cảm biến ánh sáng
 #define LDR_HIGH_MEANS_DARK 1 // ADC cao khi tối

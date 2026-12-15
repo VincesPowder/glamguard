@@ -54,6 +54,31 @@ void onMsg(char* topic, byte* p, unsigned int len) {
     if (S.antiTheft) setAntiTheft(false);
     setLock(false);
   }
+  else if (t == T_CMD_LED) {
+    int lv = msg.toInt();
+    if (lv >= 0 && lv <= 3) {
+      setLedMode(lv);
+      S.statusDirty = true;
+#if LCD_FEEDBACK_REMOTE_LED
+      displayLedFeedback();
+#endif
+    } else {
+      Serial.printf("[LED] Bo qua gia tri khong hop le: %s\n", msg.c_str());
+    }
+  }
+  else if (t == T_CMD_LOCK) {
+    if (msg == "1") {
+      if (!S.locked) {
+        setLock(true);
+        S.statusDirty = true;
+#if LCD_FEEDBACK_REMOTE_LOCK
+        displayLockFeedback();
+#endif
+      } else {
+        S.statusDirty = true;
+      }
+    }
+  }
 }
 
 // Khởi tạo Wi-Fi và MQTT
