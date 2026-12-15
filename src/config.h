@@ -31,6 +31,8 @@
 #define LCD_LOWBATT_MS 3000UL // Thời gian cảnh báo pin yếu
 #define LCD_LOWBATT_REPEAT_MS 15000UL // Thời gian lặp cảnh báo pin yếu
 #define LCD_FEEDBACK_REMOTE_FAN 0 // Bật/tắt thông báo quạt từ web
+#define LCD_FEEDBACK_REMOTE_LED 0 // Bật/tắt thông báo LED từ web
+#define LCD_FEEDBACK_REMOTE_LOCK 1 // Bật/tắt thông báo khóa hộp từ web
 
 // Ngưỡng cảm biến
 #define TEMP_ON 32.0f // Ngưỡng bật quạt
@@ -56,9 +58,14 @@
 
 // Cấu hình led
 #define T_CMD_LED  "glamguard/cmd/led"   // 0:tắt, 1:low, 2:medium, 3:high
+#define T_CMD_COLOR "glamguard/cmd/color" // Màu LED, payload RRGGBB (hex)
 
 // Cấu hình khóa hộp
 #define T_CMD_LOCK "glamguard/cmd/lock"  // payload 0:mở, 1:khóa
+
+// Lưu trạng thái vào flash (giữ khi mất điện)
+#define PERSIST_NS "glamguard" // Tên vùng nhớ NVS
+#define PERSIST_COLOR_DELAY_MS 5000UL // Chờ yên 5 giây mới ghi màu LED (tránh ghi flash liên tục khi kéo bánh xe màu)
 
 // Cảm biến ánh sáng
 #define LDR_HIGH_MEANS_DARK 1 // ADC cao khi tối
